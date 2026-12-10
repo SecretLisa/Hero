@@ -167,8 +167,8 @@ public extension UIView {
     return SnapshotWrapperView(contentView: imageView)
   }
 
-  internal func snapshotView() -> UIView? {
-    let snapshot = snapshotView(afterScreenUpdates: true)
+  internal func snapshotView(updatingScreen: Bool = true) -> UIView? {
+    let snapshot = snapshotView(afterScreenUpdates: updatingScreen)
     if #available(iOS 11.0, *), let oldSnapshot = snapshot {
       // in iOS 11, the snapshot taken by snapshotView(afterScreenUpdates) won't contain a container view
       return SnapshotWrapperView(contentView: oldSnapshot)

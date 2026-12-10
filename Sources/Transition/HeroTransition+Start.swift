@@ -61,7 +61,13 @@ extension HeroTransition {
     }
 
     // take a snapshot to hide all the flashing that might happen
-    fullScreenSnapshot = transitionContainer?.window?.snapshotView(afterScreenUpdates: false) ?? fromView?.snapshotView(afterScreenUpdates: false)
+    // A dismissal can opt out of the temporary window snapshot while keeping Hero's animation.
+    let skipsWindowSnapshot = !isPresenting && fromView?.hero.modifiers.map {
+      HeroTargetState(modifiers: $0).snapshotType == .noSnapshot
+    } == true
+    if !skipsWindowSnapshot {
+      fullScreenSnapshot = transitionContainer?.window?.snapshotView(afterScreenUpdates: false) ?? fromView?.snapshotView(afterScreenUpdates: false)
+    }
     if let fullScreenSnapshot = fullScreenSnapshot {
       (transitionContainer?.window ?? transitionContainer)?.addSubview(fullScreenSnapshot)
     }
@@ -109,6 +115,7 @@ extension HeroTransition {
     transitionContainer?.addSubview(container)
 
     context = HeroContext(container: container)
+    context.defersScreenUpdates = skipsWindowSnapshot
 
     processors.forEach {
       $0.hero = self
@@ -162,6 +169,12 @@ extension HeroTransition {
 
     processors.forEach {
       $0.process(fromViews: context.fromViews, toViews: context.toViews)
+    }
+
+    if skipsWindowSnapshot, let fromView = fromView, let toView = toView {
+      // Keep both pages visible while Hero prepares the matched image snapshots.
+      context[fromView]?.snapshotType = .noSnapshot
+      context[toView]?.snapshotType = .noSnapshot
     }
 
     animatingFromViews = context.fromViews.filter { (view: UIView) -> Bool in

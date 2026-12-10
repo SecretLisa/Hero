@@ -34,6 +34,10 @@ extension HeroTransition {
 
     // auto hide all animated views
     for view in animatingFromViews {
+      // Keep the live result page visible until its fade starts.
+      if !isPresenting && view === fromView && context[view]?.snapshotType == .noSnapshot {
+        continue
+      }
       context.hide(view: view)
     }
     for view in animatingToViews {
