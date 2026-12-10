@@ -32,6 +32,7 @@ public class HeroContext {
   internal var targetStates = [UIView: HeroTargetState]()
   internal var superviewToNoSnapshotSubviewMap: [UIView: [(Int, UIView)]] = [:]
   internal var insertToViewFirst = false
+  internal var defersScreenUpdates = false
 
   internal var defaultCoordinateSpace: HeroCoordinateSpace = .local
 
@@ -158,7 +159,11 @@ extension HeroContext {
 
     switch snapshotType {
     case .normal:
-      snapshot = view.snapshotView() ?? UIView()
+      if defersScreenUpdates && heroIDToDestinationView.values.contains(where: { $0 === view }) {
+        snapshot = view.slowSnapshotView()
+      } else {
+        snapshot = view.snapshotView(updatingScreen: !defersScreenUpdates) ?? UIView()
+      }
     case .layerRender:
       snapshot = view.slowSnapshotView()
     case .noSnapshot:
